@@ -9,13 +9,16 @@ export function BudgetEditModal({ isOpen, onClose, categoryId }) {
     const [tempValue, setTempValue] = useState(0);
 
     const categoryData = categoryId ? budgetData.categories[categoryId] : null;
-    const Icon = categoryId ? getCategoryIcon(categoryId) : null;
+
+    // Use categoryData?.allocated for initial state if available, but since hooks order matters, we use 0 and sync.
+    // Actually best to just sync.
     const categoryName = categoryId ? getCategoryName(categoryId) : '';
 
     useEffect(() => {
-        if (categoryData) {
+        if (categoryData && categoryData.allocated !== tempValue) {
             setTempValue(categoryData.allocated);
         }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [categoryData]);
 
     if (!isOpen || !categoryId || !categoryData) return null;
@@ -47,7 +50,7 @@ export function BudgetEditModal({ isOpen, onClose, categoryId }) {
                 <div className="flex items-start justify-between mb-6">
                     <div className="flex items-center gap-3">
                         <div className="p-3 rounded-2xl bg-stone-100">
-                            <Icon className="w-6 h-6 text-stone-600" />
+                            {React.createElement(getCategoryIcon(categoryId), { className: "w-6 h-6 text-stone-600" })}
                         </div>
                         <div>
                             <h3 className="font-medium text-stone-800 text-lg">{categoryName}</h3>
