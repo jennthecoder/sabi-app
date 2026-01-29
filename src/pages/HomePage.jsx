@@ -6,7 +6,20 @@ import { getCategoryIcon, getCategoryName } from '../constants/categories';
 
 export function HomePage({ onCategoryClick }) {
     const { budgetData, totalSpent, totalBudget } = useBudget();
-    const percentage = (totalSpent / totalBudget) * 100;
+    const totalBudgetSafe = Number(totalBudget) || 0;
+    const totalSpentSafe = Number(totalSpent) || 0;
+    const percentage = totalBudgetSafe > 0 ? (totalSpentSafe / totalBudgetSafe) * 100 : 0;
+    const remaining = Math.max(totalBudgetSafe - totalSpentSafe, 0);
+
+    const categoryEntries = Object.entries(budgetData.categories);
+    const topCategory = categoryEntries.reduce(
+        (best, [key, data]) => {
+            const pct = data.budget > 0 ? (data.spent / data.budget) * 100 : 0;
+            if (!best || pct > best.pct) return { key, data, pct };
+            return best;
+        },
+        null
+    );
 
     return (
         <div className="space-y-5">
@@ -26,16 +39,16 @@ export function HomePage({ onCategoryClick }) {
                         <div className="mb-4">
                             <p className="text-xs text-stone-500 mb-1">Spent</p>
                             <p className="font-display text-3xl font-semibold text-stone-800 leading-none">
-                                ${totalSpent.toLocaleString()}
+                                ${totalSpentSafe.toLocaleString()}
                             </p>
                             <p className="text-sm text-stone-500 mt-1">
-                                of ${totalBudget.toLocaleString()}
+                                of ${totalBudgetSafe.toLocaleString()}
                             </p>
                         </div>
                         <div>
                             <p className="text-xs text-stone-500 mb-1">Remaining</p>
                             <p className="text-lg font-semibold text-stone-600">
-                                ${(totalBudget - totalSpent).toLocaleString()}
+                                ${remaining.toLocaleString()}
                             </p>
                         </div>
                     </div>
@@ -64,7 +77,7 @@ export function HomePage({ onCategoryClick }) {
                     {Object.entries(budgetData.categories).map(([key, data], index) => {
                         const Icon = getCategoryIcon(key);
                         const categoryName = getCategoryName(key);
-                        const catPercentage = (data.spent / data.budget) * 100;
+                        const catPercentage = data.budget > 0 ? (data.spent / data.budget) * 100 : 0;
                         const isWarning = catPercentage >= 75;
                         const isPaused = catPercentage >= 100;
 
@@ -108,37 +121,45 @@ export function HomePage({ onCategoryClick }) {
             </div>
 
             {/* Insights */}
-            <div className="space-y-3 animate-fadeInUp delay-300">
-                <h3 className="font-medium text-stone-800 mb-3 px-1">Insights</h3>
+            {(topCategory || budgetData.savingsMonthlyTarget > 0) && (
+                <div className="space-y-3 animate-fadeInUp delay-300">
+                    <h3 className="font-medium text-stone-800 mb-3 px-1">Insights</h3>
 
-                <Card variant="highlight" className="rounded-2xl p-4">
-                    <div className="flex gap-3">
-                        <div className="p-2 bg-amber-100/60 rounded-xl h-fit">
-                            <AlertCircle className="w-4 h-4 text-amber-700" />
-                        </div>
-                        <div className="flex-1">
-                            <p className="font-medium text-stone-800 text-sm mb-1">Shopping at 95%</p>
-                            <p className="text-xs text-stone-600 leading-relaxed">
-                                You have $25 left. Consider pausing until next month.
-                            </p>
-                        </div>
-                    </div>
-                </Card>
+                    {topCategory && (
+                        <Card variant="highlight" className="rounded-2xl p-4">
+                            <div className="flex gap-3">
+                                <div className="p-2 bg-amber-100/60 rounded-xl h-fit">
+                                    <AlertCircle className="w-4 h-4 text-amber-700" />
+                                </div>
+                                <div className="flex-1">
+                                    <p className="font-medium text-stone-800 text-sm mb-1">
+                                        {getCategoryName(topCategory.key)} at {Math.round(topCategory.pct)}%
+                                    </p>
+                                    <p className="text-xs text-stone-600 leading-relaxed">
+                                        ${Math.max(topCategory.data.budget - topCategory.data.spent, 0)} left in this category.
+                                    </p>
+                                </div>
+                            </div>
+                        </Card>
+                    )}
 
-                <Card className="rounded-2xl p-4">
-                    <div className="flex gap-3">
-                        <div className="p-2 bg-stone-100 rounded-xl h-fit">
-                            <Sparkles className="w-4 h-4 text-stone-600" />
-                        </div>
-                        <div className="flex-1">
-                            <p className="font-medium text-stone-800 text-sm mb-1">Great progress on savings</p>
-                            <p className="text-xs text-stone-600 leading-relaxed">
-                                You're on track to save $1,000 this month.
-                            </p>
-                        </div>
-                    </div>
-                </Card>
-            </div>
+                    {budgetData.savingsMonthlyTarget > 0 && (
+                        <Card className="rounded-2xl p-4">
+                            <div className="flex gap-3">
+                                <div className="p-2 bg-stone-100 rounded-xl h-fit">
+                                    <Sparkles className="w-4 h-4 text-stone-600" />
+                                </div>
+                                <div className="flex-1">
+                                    <p className="font-medium text-stone-800 text-sm mb-1">Savings target this month</p>
+                                    <p className="text-xs text-stone-600 leading-relaxed">
+                                        ${budgetData.savingsMonthlyTarget.toLocaleString()} planned for savings.
+                                    </p>
+                                </div>
+                            </div>
+                        </Card>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
