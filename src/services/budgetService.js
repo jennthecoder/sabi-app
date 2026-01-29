@@ -57,6 +57,9 @@ export async function createOrUpdateBudgetProfile(userId, profileData) {
             user_id: userId,
             monthly_income: profileData.income, // Legacy field, keeping for compatibility
             net_income: profileData.income,
+            pay_frequency: profileData.payFrequency || null,
+            paycheck_amount: profileData.paycheckAmount || null,
+            income_manually_overridden: profileData.incomeManuallyOverridden || false,
             fixed_expenses_total: profileData.fixedExpenses,
             fixed_expenses_detail: profileData.fixedExpensesDetail,
             household_size: profileData.householdSize,
@@ -197,4 +200,73 @@ function buildSavedAllocations(profileData) {
         is_active: true,
         name: goal.name || goal.type,
     }));
+}
+
+/**
+ * Updates the user's income information and optionally triggers budget recalculation
+ *
+ * @param {string} userId
+ * @param {Object} incomeData
+ * @param {string} incomeData.payFrequency - WEEKLY, BIWEEKLY, SEMIMONTHLY, or MONTHLY
+ * @param {number} incomeData.paycheckAmount - Take-home per paycheck
+ * @param {number} incomeData.netIncome - Computed monthly income
+ * @param {boolean} incomeData.incomeManuallyOverridden - Whether user manually edited the amount
+ * @param {boolean} [recalculateBudget=false] - Whether to recalculate budget allocations
+ * @returns {Promise<{ success: boolean, error: any, data: Object }>}
+ */
+export async function updateIncome(userId, incomeData, recalculateBudget = false) {
+    try {
+        // Update budgets table with new income fields
+        const updatePayload = {
+            pay_frequency: incomeData.payFrequency,
+            paycheck_amount: incomeData.paycheckAmount,
+            net_income: incomeData.netIncome,
+            monthly_income: incomeData.netIncome, // Keep legacy field in sync
+            income_manually_overridden: incomeData.incomeManuallyOverridden || false,
+        };
+
+        const { data, error } = await supabase
+            .from('budgets')
+            .update(updatePayload)
+            .eq('user_id', userId)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        // If requested, recalculate the entire budget profile with new income
+        if (recalculateBudget) {
+            // Fetch current budget to get other needed fields
+            const { data: currentBudget, error: fetchError } = await supabase
+                .from('budgets')
+                .select('*')
+                .eq('user_id', userId)
+                .single();
+
+            if (fetchError) throw fetchError;
+
+            // Trigger full budget recalculation using createOrUpdateBudgetProfile
+            await createOrUpdateBudgetProfile(userId, {
+                income: incomeData.netIncome,
+                payFrequency: incomeData.payFrequency,
+                paycheckAmount: incomeData.paycheckAmount,
+                incomeManuallyOverridden: incomeData.incomeManuallyOverridden,
+                fixedExpenses: currentBudget.fixed_expenses_total,
+                fixedExpensesDetail: currentBudget.fixed_expenses_detail,
+                householdSize: currentBudget.household_size,
+                savingsStyle: currentBudget.savings_style,
+                savingsGoal: currentBudget.savings_goal,
+                customSavingsAmount: null,
+                emergencyMonths: currentBudget.emergency_months,
+                emergencyStatus: null, // Will be inferred
+                selectedGoals: [],
+                goalAllocations: {},
+            });
+        }
+
+        return { success: true, data };
+    } catch (error) {
+        console.error('Error updating income:', error);
+        return { success: false, error };
+    }
 }

@@ -20,6 +20,9 @@ export function OnboardingPage() {
     const [formData, setFormData] = useState({
         householdSize: null,
         netIncome: '',
+        payFrequency: '',
+        paycheckAmount: '',
+        incomeManuallyOverridden: false,
         fixedExpensesDetail: [],
         fixedExpensesTotal: 0,
         savingsGoal: 'GENERAL',
@@ -63,8 +66,8 @@ export function OnboardingPage() {
             case 2:
                 return (
                     <Step2Income
-                        value={formData.netIncome}
-                        onChange={(val) => updateData({ netIncome: val })}
+                        value={formData}
+                        onChange={(incomeData) => updateData(incomeData)}
                         onNext={nextStep}
                     />
                 );

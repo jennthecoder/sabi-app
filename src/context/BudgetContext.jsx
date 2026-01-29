@@ -90,6 +90,9 @@ function mapBudgetRow(budget, categories, savingsGoals = []) {
 
     return {
         income: Number(budget.net_income ?? budget.monthly_income) || 0,
+        payFrequency: budget.pay_frequency || null,
+        paycheckAmount: Number(budget.paycheck_amount) || 0,
+        incomeManuallyOverridden: budget.income_manually_overridden || false,
         fixedExpenses: Number(budget.fixed_expenses_total) || 0,
         savings: Number(budget.savings_monthly_target) || 0,
         savingsGoal: budget.savings_goal ?? null,
