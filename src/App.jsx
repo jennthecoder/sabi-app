@@ -1,19 +1,28 @@
 import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { BudgetProvider, useBudget } from './context/BudgetContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Header, BottomNav } from './components/layout';
-import { HomePage, BudgetPage, SavingsPage, AuthPage } from './pages';
+import { HomePage, BudgetPage, SavingsPage, AuthPage, EmergencySettingsPage, SettingsPage } from './pages';
+import { OnboardingPage } from './pages/Onboarding';
 import { NudgeModal, CategoryDetailModal, BudgetEditModal } from './components/modals';
 import { useModal } from './hooks/useModal';
-import './styles/index.css';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 function AppContent() {
-  const [activeTab, setActiveTab] = useState('home');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [editingCategory, setEditingCategory] = useState(null);
   const nudgeModal = useModal(false);
   const { budgetData } = useBudget();
   const { user, loading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Map route to tab ID for BottomNav highlighting
+  const activeTab = location.pathname === '/' ? 'home' : location.pathname.substring(1);
+
+  const hideLayout = ['/auth', '/onboarding'].includes(location.pathname);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-stone-50">
@@ -21,52 +30,47 @@ function AppContent() {
     </div>;
   }
 
-  if (!user) {
-    return <AuthPage />;
+  if (!user && location.pathname !== '/auth') {
+    return <Navigate to="/auth" replace />;
   }
 
-  const handleCategoryClick = (categoryId) => {
-    setSelectedCategory(categoryId);
-  };
-
-  const handleCategoryEdit = (categoryId) => {
-    setEditingCategory(categoryId);
-  };
-
-  const renderPage = () => {
-    switch (activeTab) {
-      case 'home':
-        return <HomePage onCategoryClick={handleCategoryClick} />;
-      case 'budget':
-        return <BudgetPage onCategoryEdit={handleCategoryEdit} />;
-      case 'savings':
-        return <SavingsPage />;
-      default:
-        return <HomePage onCategoryClick={handleCategoryClick} />;
-    }
-  };
+  if (user && location.pathname === '/auth') {
+    return <Navigate to="/onboarding" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-stone-50 via-rose-50/10 to-amber-50/5 pb-20">
-      {/* Status Bar Overlay */}
-      <div className="fixed top-0 left-0 right-0 h-12 bg-gradient-to-b from-stone-900/5 to-transparent pointer-events-none z-50" />
+      {!hideLayout && (
+        <>
+          <div className="fixed top-0 left-0 right-0 h-12 bg-gradient-to-b from-stone-900/5 to-transparent pointer-events-none z-50" />
+          <Header userName={user?.email ? user.email.split('@')[0] : 'User'} onNotificationClick={nudgeModal.toggle} />
+        </>
+      )}
 
-      {/* Header */}
-      <Header userName={user.email ? user.email.split('@')[0] : 'User'} onNotificationClick={nudgeModal.toggle} />
+      <main className={!hideLayout ? "px-5 pb-6 pt-6" : ""}>
+        <Routes>
+          <Route path="/auth" element={<AuthPage />} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
 
-      {/* Main Content */}
-      <main className="px-5 pb-6 pt-6">
-        {renderPage()}
+          <Route path="/" element={<HomePage onCategoryClick={setSelectedCategory} />} />
+          <Route path="/budget" element={<BudgetPage onCategoryEdit={setEditingCategory} />} />
+          <Route path="/savings" element={<SavingsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/emergency" element={<EmergencySettingsPage />} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
-      {/* Bottom Navigation */}
-      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+      {!hideLayout && (
+        <BottomNav
+          activeTab={activeTab}
+          onTabChange={(id) => navigate(id === 'home' ? '/' : `/${id}`)}
+        />
+      )}
 
-      {/* Modals */}
-      <NudgeModal
-        isOpen={nudgeModal.isOpen}
-        onClose={nudgeModal.close}
-      />
+      {/* Global Modals (Persistent outside Routes) */}
+      <NudgeModal isOpen={nudgeModal.isOpen} onClose={nudgeModal.close} />
 
       <CategoryDetailModal
         isOpen={!!selectedCategory}
@@ -80,28 +84,19 @@ function AppContent() {
         onClose={() => setEditingCategory(null)}
         categoryId={editingCategory}
       />
-
-      {/* Demo Toggle */}
-      <button
-        onClick={nudgeModal.toggle}
-        className="fixed top-20 right-4 z-50 px-3 py-2 bg-stone-800/90 backdrop-blur text-white text-xs rounded-lg shadow-sm active:scale-95 transition-transform"
-      >
-        {nudgeModal.isOpen ? 'Hide' : 'Show'} Nudge
-      </button>
     </div>
   );
 }
 
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-
 export default function App() {
   return (
-    <AuthProvider>
-      <BudgetProvider>
-        <AppContent />
-        <ToastContainer position="top-center" autoClose={3000} theme="light" />
-      </BudgetProvider>
-    </AuthProvider>
+    <Router>
+      <AuthProvider>
+        <BudgetProvider>
+          <AppContent />
+          <ToastContainer position="top-center" autoClose={3000} theme="light" />
+        </BudgetProvider>
+      </AuthProvider>
+    </Router>
   );
 }

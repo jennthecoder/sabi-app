@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=DM+Sans:wght@400;500;600&display=swap');
+
 
 @theme {
   /* Colors */
@@ -13,20 +13,20 @@
   --color-stone-700: #44403c;
   --color-stone-800: #292524;
   --color-stone-900: #1c1917;
-  
+
   --color-amber-50: #fffbeb;
   --color-amber-100: #fef3c7;
   --color-amber-200: #fde68a;
   --color-amber-500: #f59e0b;
   --color-amber-700: #b45309;
-  
+
   --color-rose-50: #fff1f2;
   --color-rose-500: #f43f5e;
-  
+
   /* Typography */
   --font-body: 'DM Sans', sans-serif;
   --font-display: 'Cormorant Garamond', serif;
-  
+
   /* Spacing */
   --safe-area-top: max(1.5rem, env(safe-area-inset-top));
   --safe-area-bottom: max(1.5rem, env(safe-area-inset-bottom));
@@ -55,6 +55,7 @@ body {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -66,6 +67,7 @@ body {
     transform: translateY(100%);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -73,8 +75,15 @@ body {
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
 }
 
 .animate-fadeInUp {
@@ -89,9 +98,17 @@ body {
   animation: pulse 2s ease-in-out infinite;
 }
 
-.delay-100 { animation-delay: 0.1s; }
-.delay-200 { animation-delay: 0.2s; }
-.delay-300 { animation-delay: 0.3s; }
+.delay-100 {
+  animation-delay: 0.1s;
+}
+
+.delay-200 {
+  animation-delay: 0.2s;
+}
+
+.delay-300 {
+  animation-delay: 0.3s;
+}
 
 /* Glass Card */
 .glass-card {

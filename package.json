@@ -11,10 +11,15 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.91.1",
+    "dotenv": "^17.2.3",
     "lucide-react": "^0.563.0",
+    "pg": "^8.17.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-toastify": "^11.0.5"
+    "react-plaid-link": "^4.1.1",
+    "react-router-dom": "^7.13.0",
+    "react-toastify": "^11.0.5",
+    "supabase": "^2.72.9"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
@@ -29,6 +34,7 @@
     "globals": "^16.5.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.18",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vitest": "^4.0.18"
   }
 }
