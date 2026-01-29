@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getEmergencySettings } from '../../services/emergencyService';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
+import { IncomeSettings } from './components/IncomeSettings';
 
 export function SettingsPage() {
     const { user } = useAuth();
@@ -52,6 +53,8 @@ export function SettingsPage() {
 
     return (
         <div className="space-y-5 animate-fadeInUp">
+            <IncomeSettings />
+
             <Card className="rounded-3xl p-6 space-y-4">
                 <div className="flex items-center gap-3">
                     <div className="p-3 rounded-2xl bg-stone-100">
